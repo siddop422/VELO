@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   linux:
+    name: Compiler, tests and desktop server bundle
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,8 +21,44 @@ jobs:
         run: g++ -O3 -std=c++20 -Wall -Wextra compiler/velo.cpp -o compiler/velo
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Type-check, test and build
+      - name: Type-check, test, and build application
         run: |
           npm run lint
           npm test
           npm run build
+          npm run build:server
+
+  android:
+    name: Android JNI and APK build check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.3"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK, NDK and CMake
+        run: |
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;28.2.13676358" \
+            "cmake;3.31.0"
+      - name: Install JavaScript dependencies and build Studio assets
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Stage local WebView and compiler assets
+        run: |
+          mkdir -p android/app/src/main/assets/www android/app/src/main/assets/compiler
+          cp -R dist/. android/app/src/main/assets/www/
+          cp compiler/velo.cpp android/app/src/main/assets/compiler/velo.cpp
+      - name: Compile Android app and JNI runtime
+        run: gradle --no-daemon :app:assembleDebug
