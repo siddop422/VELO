@@ -35,7 +35,8 @@ async function waitForBackend(port) {
 async function startBackend() {
   selectedPort = await reservePort();
   const projectRoot = app.getAppPath();
-  process.chdir(projectRoot);
+  process.chdir(process.resourcesPath);
+  process.env.VELO_PROJECT_ROOT = projectRoot;
   process.env.NODE_ENV = 'production';
   process.env.VELO_ELECTRON_MAIN = '1';
   process.env.PORT = String(selectedPort);
