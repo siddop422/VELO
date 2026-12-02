@@ -1,0 +1,27 @@
+name: VELO CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build VELO C++20 compiler
+        run: g++ -O3 -std=c++20 -Wall -Wextra compiler/velo.cpp -o compiler/velo
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type-check, test and build
+        run: |
+          npm run lint
+          npm test
+          npm run build

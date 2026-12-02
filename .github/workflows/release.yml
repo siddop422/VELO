@@ -1,0 +1,121 @@
+name: Build and publish VELO
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub release tag"
+        required: true
+        default: "v0.1.0"
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows portable EXE
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc
+      - name: Build Windows-native VELO compiler
+        shell: msys2 {0}
+        run: g++ -O3 -std=c++20 -static -static-libgcc -static-libstdc++ -Wall -Wextra compiler/velo.cpp -o compiler/velo.exe
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check and test
+        run: |
+          npm run lint
+          npm test
+      - name: Build Studio and portable EXE
+        run: |
+          npm run build
+          npm run build:server
+          npx electron-builder --win portable --x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-portable
+          path: release/*.exe
+          if-no-files-found: error
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.3"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK, NDK and CMake
+        run: |
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;28.2.13676358" \
+            "cmake;3.31.0"
+      - name: Install dependencies and validate source
+        run: |
+          g++ -O3 -std=c++20 -Wall -Wextra compiler/velo.cpp -o compiler/velo
+          npm install --no-audit --no-fund
+          npm run lint
+          npm test
+          npm run build
+      - name: Stage offline Studio and compiler source
+        run: |
+          mkdir -p android/app/src/main/assets/www android/app/src/main/assets/compiler
+          cp -R dist/. android/app/src/main/assets/www/
+          cp compiler/velo.cpp android/app/src/main/assets/compiler/velo.cpp
+      - name: Build APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Stage APK
+        run: |
+          mkdir -p release
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/VELO-Studio-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: release/VELO-Studio-Android.apk
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-portable
+          path: release/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release/android
+      - name: Create release and upload binaries
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: \${{ inputs.release_tag || github.ref_name }}
+          name: VELO \${{ inputs.release_tag || github.ref_name }}
+          target_commitish: main
+          generate_release_notes: true
+          files: |
+            release/windows/*.exe
+            release/android/*.apk
