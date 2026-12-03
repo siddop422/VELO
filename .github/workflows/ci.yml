@@ -28,8 +28,41 @@ jobs:
           npm run build
           npm run build:server
 
+  windows:
+    name: Windows portable EXE
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc
+      - name: Build Windows-native VELO compiler
+        shell: msys2 {0}
+        run: g++ -O3 -std=c++20 -static -static-libgcc -static-libstdc++ -Wall -Wextra compiler/velo.cpp -o compiler/velo.exe
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type-check and test
+        run: |
+          npm run lint
+          npm test
+      - name: Build Studio and portable EXE
+        run: |
+          npm run build
+          npm run build:server
+          npx electron-builder --win portable --x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-portable
+          path: release/*.exe
+          if-no-files-found: error
+
   android:
-    name: Android JNI and APK build check
+    name: Android JNI and APK build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -67,3 +100,12 @@ jobs:
       - name: Compile Android app and JNI runtime
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug
+      - name: Stage Android APK
+        run: |
+          mkdir -p release
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/VELO-Studio-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: release/VELO-Studio-Android.apk
+          if-no-files-found: error
