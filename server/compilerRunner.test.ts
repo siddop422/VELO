@@ -242,7 +242,7 @@ test "failing check" {
 
   const release = await buildVeloReleaseBinary(files['main.vl'], files, 'main.vl', 'route_cli');
   assert.equal(release.ok, true);
-  assert.equal(release.filename, 'route_cli');
+  assert.equal(release.filename, process.platform === 'win32' ? 'route_cli.exe' : 'route_cli');
   assert.equal(release.stripped, true);
   assert.ok(release.binarySizeBytes > 8192);
   assert.ok(release.binaryBase64.length > 100);
