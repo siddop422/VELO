@@ -258,7 +258,7 @@ async function runNativeLowering(cppCode: string): Promise<{
 
     const compileStart = process.hrtime.bigint();
     await execFileAsync(process.env.CXX || 'g++', ['-O3', '-std=c++20', cppFile, '-o', binFile], {
-      timeout: 8000,
+      timeout: 30000,
       maxBuffer: 1024 * 1024,
     });
     const compileEnd = process.hrtime.bigint();
