@@ -57,7 +57,7 @@ jobs:
           npm run build
           npm run build:server
           node -e "process.env.VELO_ELECTRON_MAIN='1'; require('./dist-server/server.cjs')"
-          npx electron-builder --win nsis --x64
+          npx electron-builder --win nsis --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
