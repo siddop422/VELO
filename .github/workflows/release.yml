@@ -88,6 +88,7 @@ jobs:
           cp -R dist/. android/app/src/main/assets/www/
           cp compiler/velo.cpp android/app/src/main/assets/compiler/velo.cpp
       - name: Build APK
+        working-directory: android
         run: gradle --no-daemon :app:assembleDebug
       - name: Stage APK
         run: |
