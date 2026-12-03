@@ -65,4 +65,5 @@ jobs:
           cp -R dist/. android/app/src/main/assets/www/
           cp compiler/velo.cpp android/app/src/main/assets/compiler/velo.cpp
       - name: Compile Android app and JNI runtime
+        working-directory: android
         run: gradle --no-daemon :app:assembleDebug
