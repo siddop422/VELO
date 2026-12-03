@@ -1,7 +1,7 @@
 {
   "name": "velo-studio",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -11,11 +11,12 @@
     "clean": "node -e \"for (const p of ['dist','dist-server','release']) require('node:fs').rmSync(p,{recursive:true,force:true})\"",
     "lint": "tsc --noEmit",
     "test": "node --import tsx --test server/*.test.ts src/utils/*.test.ts",
-    "build:server": "esbuild server.ts --bundle --platform=node --format=cjs --packages=external --outfile=dist-server/server.cjs",
+    "build:server": "esbuild server.ts --bundle --platform=node --format=cjs --external:vite --outfile=dist-server/server.cjs",
     "desktop:dev": "npm run build && npm run build:server && electron .",
-    "desktop:win": "npm run build && npm run build:server && electron-builder --win portable --x64"
+    "desktop:win": "npm run build && npm run build:server && electron-builder --win nsis --x64"
   },
-  "dependencies": {
+  "dependencies": {},
+  "devDependencies": {
     "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
@@ -25,9 +26,7 @@
     "vite": "^8.3.0",
     "express": "^4.21.2",
     "dotenv": "^17.2.3",
-    "motion": "^12.23.24"
-  },
-  "devDependencies": {
+    "motion": "^12.23.24",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -51,6 +50,9 @@
       "compiler/velo.exe",
       "compiler/velo.cpp"
     ],
+    "compression": "maximum",
+    "npmRebuild": false,
+    "nodeGypRebuild": false,
     "directories": {
       "output": "release"
     },
@@ -65,13 +67,24 @@
     "win": {
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
           "arch": [
             "x64"
           ]
         }
       ],
-      "artifactName": "VELO-Studio-${version}-Windows-${arch}.${ext}"
+      "artifactName": "VELO-Studio-${version}-Windows-${arch}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
     }
   }
 }
