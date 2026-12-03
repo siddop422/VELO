@@ -13,7 +13,7 @@ VELO is an experimental, open-source systems-oriented programming language and i
 - `server/projectBundler.ts` — validates workspace module names and resolves local `.vl` imports.
 - `src/` — VELO Studio: editor, workspace explorer, autocomplete, examples, language guide, compiler source viewer, and output inspector.
 - `server.ts` — Express API used by the browser and Windows desktop package.
-- `electron/` — portable Windows desktop application shell.
+- `electron/` — Windows desktop application shell.
 - `android/` — Android WebView app and JNI bridge that runs the same C++ compiler/VM on the device.
 - `.github/workflows/` — continuous integration and release automation.
 
@@ -68,18 +68,20 @@ npm start          # production Express server
 
 For the Studio's native execution and standalone binary export options, `g++` must be available on `PATH`.
 
-## Windows portable desktop app
+## Windows compressed installer
 
-The automated Windows build produces a portable x64 Electron executable named `VELO-Studio-0.1.0-Windows-x64.exe`. It starts the local Express service inside the desktop process and opens the Studio in an isolated window. A Windows-native `compiler/velo.exe` is built from the included C++20 source and packaged with the application.
+The automated Windows build now produces `VELO-Studio-0.1.1-Windows-x64-Setup.exe`, a maximum-compression, per-user NSIS installer. Install VELO once; subsequent launches run from the installed app folder instead of extracting the entire application again as the previous portable EXE did. The installer creates Start Menu and desktop shortcuts.
 
-The portable EXE does not require a separately installed browser or Node.js. The VM, language tests, compiler inspection, and game preview use the bundled compiler. Compiling the generated C++20 output into additional standalone executables still requires a host MinGW/GCC toolchain; that larger development toolchain is not bundled.
+The Studio's React/Vite assets are already compiled into `dist/`, and the Express backend is bundled into a single production server file. Build-time packages are not shipped as application runtime dependencies. The bundled Windows C++20 compiler is stripped and statically linked. Native program export still requires a host C++20 toolchain.
 
-For local Windows development, install a C++20 toolchain and run:
+Local Windows packaging:
 
 ```powershell
 npm install
-g++ -O3 -std=c++20 compiler/velo.cpp -o compiler/velo.exe
-npm run desktop:dev
+g++ -O2 -s -std=c++20 compiler/velo.cpp -o compiler/velo.exe
+npm run build
+npm run build:server
+npx electron-builder --win nsis --x64
 ```
 
 ## Android APK
@@ -92,12 +94,12 @@ Android does not ship a desktop MinGW/GCC toolchain, so exporting and running de
 
 ## GitHub Actions and releases
 
-- **VELO CI** runs the TypeScript check, compiler/VM tests, web production build, Windows portable EXE packaging, and Android JNI/APK build on pushes and pull requests.
-- Each successful CI run uploads two downloadable build artifacts: `windows-portable` (the portable Windows EXE) and `android-apk` (the debug-signed Android APK). Open the run under **Actions** and download the artifacts.
-- **Build and publish VELO** builds both binaries and attaches them to a GitHub Release.
-- Run the release workflow from **Actions → Build and publish VELO → Run workflow** and provide a tag such as `v0.1.0`. Pushing a `v*` tag also starts the same release pipeline.
+- **VELO CI** runs the TypeScript check, compiler/VM tests, web production build, Windows installer packaging, and Android JNI/APK build on pushes and pull requests.
+- Successful CI runs upload the Windows setup EXE and Android APK as downloadable Actions artifacts.
+- A successful push to `main` publishes the versioned release `v0.1.1` with the Windows installer and Android APK.
+- The separate **Build and publish VELO** workflow can still be run manually for a custom version tag.
 
-A release is published only after both platform build jobs succeed. The Android artifact is debug-signed for testing/sideloading, not Play Store-signed. See [the language reference](docs/LANGUAGE_REFERENCE.md) for syntax examples, built-ins, and platform limits.
+The Android artifact is debug-signed for testing/sideloading, not Play Store-signed. See [the language reference](docs/LANGUAGE_REFERENCE.md) for syntax examples, built-ins, and platform limits.
 
 ## Example program
 
