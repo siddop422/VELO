@@ -272,7 +272,7 @@ async function runNativeLowering(cppCode: string): Promise<{
     const execEnd = process.hrtime.bigint();
     const nativeExecUs = Number((execEnd - execStart) / 1000n);
 
-    return { nativeStdout: stdout, nativeCompileUs, nativeExecUs };
+    return { nativeStdout: stdout.replace(/\r\n/g, '\n'), nativeCompileUs, nativeExecUs };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Native execution failed';
     return {
