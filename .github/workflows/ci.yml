@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   linux:
-    name: Compiler, tests and desktop server bundle
+    name: Compiler, tests and bundled server
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,18 +18,20 @@ jobs:
         with:
           node-version: 24
       - name: Build VELO C++20 compiler
-        run: g++ -O3 -std=c++20 -Wall -Wextra compiler/velo.cpp -o compiler/velo
-      - name: Install dependencies
+        run: g++ -O2 -s -std=c++20 -Wall -Wextra compiler/velo.cpp -o compiler/velo
+      - name: Install build dependencies
         run: npm install --no-audit --no-fund
-      - name: Type-check, test, and build application
+      - name: Type-check, test, and build
         run: |
           npm run lint
           npm test
           npm run build
           npm run build:server
+      - name: Verify self-contained production server bundle
+        run: node -e "process.env.VELO_ELECTRON_MAIN='1'; require('./dist-server/server.cjs')"
 
   windows:
-    name: Windows portable EXE
+    name: Windows maximum-compression installer
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,24 +43,25 @@ jobs:
           msystem: MINGW64
           update: true
           install: mingw-w64-x86_64-gcc
-      - name: Build Windows-native VELO compiler
+      - name: Build stripped Windows VELO compiler
         shell: msys2 {0}
-        run: g++ -O3 -std=c++20 -static -static-libgcc -static-libstdc++ -Wall -Wextra compiler/velo.cpp -o compiler/velo.exe
-      - name: Install dependencies
+        run: g++ -O2 -s -std=c++20 -static -static-libgcc -static-libstdc++ -ffunction-sections -fdata-sections -Wl,--gc-sections -Wall -Wextra compiler/velo.cpp -o compiler/velo.exe
+      - name: Install build dependencies
         run: npm install --no-audit --no-fund
       - name: Type-check and test
         run: |
           npm run lint
           npm test
-      - name: Build Studio and portable EXE
+      - name: Build Studio and compressed installer
         run: |
           npm run build
           npm run build:server
-          npx electron-builder --win portable --x64
+          node -e "process.env.VELO_ELECTRON_MAIN='1'; require('./dist-server/server.cjs')"
+          npx electron-builder --win nsis --x64
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-portable
-          path: release/*.exe
+          name: windows-installer
+          path: release/*Setup.exe
           if-no-files-found: error
 
   android:
@@ -76,8 +79,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.9.3"
-      # The legacy SDK "tools" package was removed from Google's repositories.
-      # Install only platform-tools here; CI installs the pinned SDK/NDK/CMake below.
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
@@ -88,16 +89,19 @@ jobs:
             "build-tools;36.0.0" \
             "ndk;28.2.13676358" \
             "cmake;3.31.0"
-      - name: Install JavaScript dependencies and build Studio assets
+      - name: Install dependencies and validate source
         run: |
+          g++ -O2 -s -std=c++20 -Wall -Wextra compiler/velo.cpp -o compiler/velo
           npm install --no-audit --no-fund
+          npm run lint
+          npm test
           npm run build
-      - name: Stage local WebView and compiler assets
+      - name: Stage offline Studio and compiler source
         run: |
           mkdir -p android/app/src/main/assets/www android/app/src/main/assets/compiler
           cp -R dist/. android/app/src/main/assets/www/
           cp compiler/velo.cpp android/app/src/main/assets/compiler/velo.cpp
-      - name: Compile Android app and JNI runtime
+      - name: Build APK
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug
       - name: Stage Android APK
@@ -109,3 +113,31 @@ jobs:
           name: android-apk
           path: release/VELO-Studio-Android.apk
           if-no-files-found: error
+
+  publish:
+    name: Publish VELO v0.1.1 release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [linux, windows, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: release/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release/android
+      - name: Publish optimized Windows installer and Android APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.1
+          name: VELO v0.1.1
+          target_commitish: main
+          generate_release_notes: true
+          make_latest: true
+          files: |
+            release/windows/*.exe
+            release/android/*.apk
