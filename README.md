@@ -70,7 +70,7 @@ For the Studio's native execution and standalone binary export options, `g++` mu
 
 ## Windows portable desktop app
 
-The automated Windows build produces `VELO-Studio-0.1.0-Windows-x64.exe`, a portable Electron application. It starts the local Express service inside the desktop process and opens the Studio in an isolated window. A Windows-native `compiler/velo.exe` is built from the included C++20 source and packaged with the application.
+The automated Windows build produces a portable x64 Electron executable named `VELO-Studio-0.1.0-Windows-x64.exe`. It starts the local Express service inside the desktop process and opens the Studio in an isolated window. A Windows-native `compiler/velo.exe` is built from the included C++20 source and packaged with the application.
 
 The portable EXE does not require a separately installed browser or Node.js. The VM, language tests, compiler inspection, and game preview use the bundled compiler. Compiling the generated C++20 output into additional standalone executables still requires a host MinGW/GCC toolchain; that larger development toolchain is not bundled.
 
@@ -88,15 +88,16 @@ The Android Studio app packages the UI assets locally and links the same C++ com
 
 The APK supports the offline editor, local workspace, language guide, examples, bytecode VM execution, unit tests, compiler-source inspection, and the 2D game preview. It does not need a hosted compiler server.
 
-Android does not ship a desktop MinGW/GCC toolchain, so exporting and running desktop native executables is not supported in the APK. The Android workflow generates a debug-signed APK for sideload testing. A Play Store distribution should use a separately managed release signing key.
+Android does not ship a desktop MinGW/GCC toolchain, so exporting and running desktop native executables is not supported in the APK. The automated workflow generates a debug-signed APK for sideload testing. A Play Store distribution should use a separately managed release signing key.
 
 ## GitHub Actions and releases
 
-- **VELO CI** runs the TypeScript check, C++ compiler tests, web build, and Android JNI/APK build check on pushes and pull requests.
-- **Build and publish VELO** builds the Windows portable EXE and Android APK, then attaches both to a GitHub Release.
+- **VELO CI** runs the TypeScript check, compiler/VM tests, web production build, Windows portable EXE packaging, and Android JNI/APK build on pushes and pull requests.
+- Each successful CI run uploads two downloadable build artifacts: `windows-portable` (the portable Windows EXE) and `android-apk` (the debug-signed Android APK). Open the run under **Actions** and download the artifacts.
+- **Build and publish VELO** builds both binaries and attaches them to a GitHub Release.
 - Run the release workflow from **Actions → Build and publish VELO → Run workflow** and provide a tag such as `v0.1.0`. Pushing a `v*` tag also starts the same release pipeline.
 
-A release is published only after both platform build jobs succeed. The Android artifact is a debug-signed APK intended for testing/sideloading, not a Play Store-signed release. See [the language reference](docs/LANGUAGE_REFERENCE.md) for syntax examples, built-ins, and platform limits.
+A release is published only after both platform build jobs succeed. The Android artifact is debug-signed for testing/sideloading, not Play Store-signed. See [the language reference](docs/LANGUAGE_REFERENCE.md) for syntax examples, built-ins, and platform limits.
 
 ## Example program
 
